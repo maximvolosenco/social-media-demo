@@ -2,9 +2,6 @@ FROM python:3.11-slim
 
 WORKDIR /app
 
-ENV MODEL_NAME=
-ENV OPENAI_API_KEY=
-
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 

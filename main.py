@@ -104,7 +104,7 @@ class App:
                 
     def __get_model(self):
         self.logger.info("Define LLM model.")
-        self.logger.info(f"{os.getenv('MODEL_NAME')} is used.")
+        self.logger.info(f"{os.getenv('MODEL_NAME')} model is used.")
         load_dotenv()
         return ChatOpenAI(
             model=os.getenv("MODEL_NAME"),
