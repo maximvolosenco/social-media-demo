@@ -5,18 +5,17 @@ from dotenv import load_dotenv
 
 from app.agents import EventAgent, ProjectAgent
 from app.models import AgentTypeEnum, ProjectContextEnum, PlatformEnum, ContentType, BaseContentModel
-
+from app.utils import get_logger
 
 class App:
     def __init__(self):
+        self.logger = get_logger(__name__)
         self.st = st        
-        self.model = self.__get_model()
         self.content_list = []
         
     def run(self):
         self.st.set_page_config(layout="wide")
         _, content, _ = st.columns(spec=[1, 4, 1])
-        
         
         with content:
             insert_area, output_area = self.st.columns(spec=[1, 1.5], gap="small")
@@ -85,6 +84,15 @@ class App:
                         disabled=True
                     )
                 else:
+                    if not self.content_list:
+                            self.st.text_area(
+                            label="Result",
+                            value="Something went wrong please try again in few moments.",
+                            key="output_text_area",
+                            height=500,
+                            disabled=True
+                        )
+                            
                     for index, content in enumerate(self.content_list):
                         self.st.text_area(
                             label=f"Varianta {index + 1}",
@@ -95,6 +103,8 @@ class App:
                         )
                 
     def __get_model(self):
+        self.logger.info("Define LLM model.")
+        self.logger.info(f"{os.getenv('MODEL_NAME')} is used.")
         load_dotenv()
         return ChatOpenAI(
             model=os.getenv("MODEL_NAME"),
@@ -103,21 +113,31 @@ class App:
         )
         
     def __generate_content(self) -> None:
+        model = self.__get_model()
         if self.st.session_state.get("agent_type") == AgentTypeEnum.EVENT.value:
             event_type = self.st.session_state.get("event_type")
             event_name = self.st.session_state.get("event_name")
             event_description = self.st.session_state.get("event_description")
             
-            event_agent = EventAgent(self.model, event_type, event_name, event_description)
+            self.logger.info("Creating event agent...")
+            event_agent = EventAgent(model, event_type, event_name, event_description)
+            self.logger.info(f"Generating variants for Event Name: {event_name}, Event Type: {event_type}, Event Description: {event_description} ")
             self.content_list = event_agent.get_content_list()
+            if not self.content_list:
+                self.logger.error("Empty result on event content creating.")
         else:            
             project_context = self.st.session_state.get("project_context")
             platform = self.st.session_state.get("platform")
             project_name = self.st.session_state.get("project_name")
             project_details = self.st.session_state.get("project_details")
             
-            project_event = ProjectAgent(self.model, project_name, project_context, platform, project_details)
-            self.content_list = project_event.get_content_list()
+            self.logger.info("Creating project agent...")
+            project_agent = ProjectAgent(model, project_name, project_context, platform, project_details)
+            
+            self.logger.info(f"Generating variants for Project Name: {project_name}, Project Context: {project_context}, Platform: {platform}, Project Details: {project_details} ")
+            self.content_list = project_agent.get_content_list()
+            if not self.content_list:
+                self.logger.error("Empty result on project content creating.")
             
     def __get_content_text(self, content_model: BaseContentModel) -> str:
         return (
@@ -129,7 +149,11 @@ class App:
         )
 
     def __get_enumerated_list(self, str_list: list[str]) -> str:
-        return  "\n".join([f"\t{index}. {item}." for index, item in enumerate(str_list, 1)])
+        if str_list:
+            return "\n".join([f"\t{index}. {item}." for index, item in enumerate(str_list, 1)])
+
+        return ""
+    
     
 if __name__ == "__main__":
     app = App()

@@ -1,8 +1,12 @@
 from langchain_core.prompts import PromptTemplate
 from ..models import PlatformEnum, ProjectContextEnum
 from .base_template import BasePromptTemplate
+from ..utils import get_logger
+
+
 class ProjectPromptTemplate(BasePromptTemplate):
     def __init__(self,  project_name: str, project_context: ProjectContextEnum, platform: PlatformEnum, message_tone: str):
+        self.logger = get_logger(__name__)
         self.project_name = project_name
         self.project_context = project_context
         self.platform = platform
@@ -76,6 +80,7 @@ class ProjectPromptTemplate(BasePromptTemplate):
             )
         
     def __get_platform_prompt(self) -> str:
+        self.logger.info(f"Decide prompt based on platform selected.")
         match self.platform:
             case PlatformEnum.INSTAGRAM.value:
                 return """
@@ -119,6 +124,7 @@ class ProjectPromptTemplate(BasePromptTemplate):
                 return ""
             
     def __get_context_prompt(self) -> str:
+        self.logger.info(f"Decide prompt based on project context selected.")
         match self.platform:
             case ProjectContextEnum.LAUNCH.value:
                 return """
